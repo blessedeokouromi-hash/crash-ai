@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Crash AI logo">
+  <rect x="2" y="2" width="44" height="44" rx="11" fill="#0F1D2E" stroke="rgba(148,163,184,0.25)"/>
+  <path d="M9 33 L17 25 L23 29 L33 15" fill="none" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33" cy="15" r="3.4" fill="#D6AE55"/>
+  <path d="M29.5 13.5 L38.5 11.5 L36.5 20.5" fill="none" stroke="#D6AE55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

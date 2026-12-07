@@ -1,0 +1,14 @@
+{
+  "_notice": "SAMPLE DATA — for interface illustration only. These figures are synthetic and must never be presented as live or historical bookmaker results. Live data enters only through the verified data pipeline (later milestone).",
+  "game": "Aviator",
+  "sample_size": 500,
+  "distribution": [
+    {"band": "<1.5x", "share_pct": 46},
+    {"band": "1.5-2x", "share_pct": 21},
+    {"band": "2-3x", "share_pct": 13},
+    {"band": "3-5x", "share_pct": 9},
+    {"band": "5-10x", "share_pct": 6},
+    {"band": "10x+", "share_pct": 5}
+  ],
+  "recent_rounds_sample": [8.41, 1.03, 2.34, 1.87, 15.02]
+}

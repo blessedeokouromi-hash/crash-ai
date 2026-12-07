@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics — Crash AI</title>
+<meta name="description" content="Explore crash-game analytics: multiplier distributions, historical results, averages, medians and threshold frequencies. Sample data until live collection is verified.">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="/" aria-label="Crash AI home">
+      <img class="brand-mark" src="/assets/img/logo-mark.svg" alt="" width="34" height="34">
+      <span class="brand-name">CRASH <em>AI</em></span>
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a data-nav href="/">Home</a></li>
+        <li><a data-nav href="/analytics">Analytics</a></li>
+        <li><a data-nav href="/games">Games</a></li>
+        <li><a data-nav href="/how-it-works">How It Works</a></li>
+        <li><a data-nav href="/pricing">Pricing</a></li>
+        <li><a data-nav href="/about">About</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" data-nav href="/login">Login</a>
+      <a class="btn btn-primary" data-nav href="/get-started">Get Started</a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobile-menu">
+    <ul>
+      <li><a data-nav href="/">Home</a></li>
+      <li><a data-nav href="/analytics">Analytics</a></li>
+      <li><a data-nav href="/games">Games</a></li>
+      <li><a data-nav href="/how-it-works">How It Works</a></li>
+      <li><a data-nav href="/pricing">Pricing</a></li>
+      <li><a data-nav href="/about">About</a></li>
+      <li><a data-nav href="/login">Login</a></li>
+    </ul>
+    <div class="mm-cta"><a class="btn btn-primary btn-block" href="/get-started">Get Started</a></div>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Analytics</span>
+    <h1>Statistical analysis, stated honestly</h1>
+    <p class="lead">Crash AI reports what the historical record shows: distributions, averages, medians, threshold frequencies and charts. No live bookmaker data is connected yet, so every figure on this page is labelled sample data.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container stack-6">
+    <div class="grid grid-4">
+      <div class="stat"><p class="stat-label">Average multiplier</p><p class="stat-value">2.14x</p><p class="stat-sub">sample &middot; 500 rounds</p></div>
+      <div class="stat"><p class="stat-label">Median multiplier</p><p class="stat-value">1.42x</p><p class="stat-sub">sample &middot; 500 rounds</p></div>
+      <div class="stat"><p class="stat-label">Rounds &ge; 2.00x</p><p class="stat-value">33%</p><p class="stat-sub">sample &middot; 500 rounds</p></div>
+      <div class="stat"><p class="stat-label">Rounds &ge; 10.00x</p><p class="stat-value">5%</p><p class="stat-sub">sample &middot; 500 rounds</p></div>
+    </div>
+    <div class="dash-chart">
+      <div class="chart-head"><h3>Multiplier distribution</h3><span class="badge badge-sample"><span class="dot"></span>Sample</span></div>
+      <div data-chart="bars" data-values="46,21,13,9,6,5" data-labels="&lt;1.5x,1.5-2x,2-3x,3-5x,5-10x,10x+" aria-label="Bar chart of sample multiplier distribution"></div>
+      <p class="chart-note">Share of rounds whose crash multiplier fell in each band.</p>
+    </div>
+    <div class="dash-chart">
+      <div class="chart-head"><h3>Historical results timeline</h3><span class="badge badge-sample"><span class="dot"></span>Sample</span></div>
+      <div data-chart="line" data-values="1.24,2.13,1.05,6.41,1.47,1.92,12.3,1.11,3.05,1.58,1.02,24.6,1.73,2.42,1.19" data-labels=",,,R1,,,,R5,,,,R10,,," aria-label="Line chart of sample round history"></div>
+      <p class="chart-note">A sequence of sample rounds. Charts describe the past only.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card"><h3>Distribution</h3><p>How frequently multipliers landed in each band, with the exact sample size and period shown alongside.</p></article>
+      <article class="card"><h3>Historical results</h3><p>Verified round-by-round history with timestamps, once data collection is live.</p></article>
+      <article class="card"><h3>Average &amp; median</h3><p>Central tendencies that resist distortion by rare large multipliers.</p></article>
+      <article class="card"><h3>Threshold frequency</h3><p>How often rounds reached a chosen multiplier, such as 2.00x or 10.00x, over the stated window.</p></article>
+      <article class="card"><h3>Historical charts</h3><p>Timelines for spotting what already happened, never for forecasting the next round.</p></article>
+      <article class="card"><h3>Honest labelling</h3><p>Every dataset carries its source, window and gaps. Missing statistics are marked missing.</p></article>
+    </div>
+    <div class="notice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5h.01"/></svg>
+      <p><strong>These are sample figures.</strong> No live bookmaker connection exists yet, so nothing here should be read as current Aviator results.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="brand" href="/" style="margin-bottom:16px">
+          <img class="brand-mark" src="/assets/img/logo-mark.svg" alt="" width="34" height="34">
+          <span class="brand-name">CRASH <em>AI</em></span>
+        </a>
+        <p>Statistical intelligence for crash games. Crash AI is an analytics platform: it does not accept bets, hold funds, or promise outcomes.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/analytics">Analytics</a></li>
+          <li><a href="/games">Games</a></li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li><a href="/how-it-works">How It Works</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="/about">About</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/responsible-use">Responsible Use</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> Crash AI. Analytics only. No outcome is guaranteed.</span>
+      <span>Sample data is always labelled. No live bookmaker connections yet.</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/js/site.js" defer></script>
+</body>
+</html>
