@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring Control Center - Crash AI</title>
+<meta name="description" content="Administrative monitoring control center for the Crash AI automatic collection engine.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/main.css">
+<style>
+  .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-3);margin-top:var(--space-4)}
+  .mc-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4)}
+  .mc-tile .mc-num{font-size:1.9rem;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+  .mc-tile .mc-label{font-size:.78rem;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+  .status-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .st-connected{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+  .st-syncing{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.4)}
+  .st-disconnected{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.4)}
+  .st-awaiting_authorization{background:rgba(214,174,85,.15);color:#e5c476;border:1px solid rgba(214,174,85,.4)}
+  .st-not_connected{background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.3)}
+  .st-demo_data{background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.4)}
+  .st-running{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.4)}
+  .st-ok{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+  .st-error,.st-awaiting_authorization{background:rgba(214,174,85,.15);color:#e5c476;border:1px solid rgba(214,174,85,.4)}
+  table.mc{width:100%;border-collapse:collapse;font-size:.86rem}
+  table.mc th{text-align:left;color:var(--text-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--border)}
+  table.mc td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text)}
+  .mc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);margin-top:var(--space-4)}
+  .mc-card h2{font-size:1rem;margin:0 0 10px;color:var(--text)}
+  .mc-filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:var(--space-3)}
+  .mc-filters select,.mc-input{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-size:.9rem}
+  .mc-note{font-size:.8rem;color:var(--text-muted);margin-top:8px;line-height:1.5}
+  .mc-btn{background:var(--accent);color:#06281c;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:.9rem}
+  .mc-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .mc-muted{color:var(--text-muted)}
+  .gate{max-width:420px;margin:12vh auto;text-align:center;padding:var(--space-6)}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="container nav-wrap">
+  <a class="brand" href="/"><img src="/assets/img/logo-mark.svg" alt="Crash AI logo" width="28" height="28"><span>Crash&nbsp;AI</span></a>
+  <button class="nav-toggle" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav class="site-nav" aria-label="Main">
+    <a href="/">Home</a><a href="/analytics">Analytics</a><a href="/games">Games</a><a href="/how-it-works">How It Works</a><a href="/pricing">Pricing</a><a href="/about">About</a>
+  </nav>
+</div></header>
+
+<main class="container" style="padding-top:var(--space-6);padding-bottom:var(--space-8)">
+  <section id="gate" class="card gate">
+    <h1 style="margin-bottom:8px">Monitoring Control Center</h1>
+    <p class="mc-muted" style="margin-bottom:16px">Administrative area. Enter the monitoring admin key to view collection status.</p>
+    <input id="keyInput" class="mc-input" type="password" placeholder="Admin key" style="width:100%;max-width:320px" autocomplete="off">
+    <div style="margin-top:14px"><button class="mc-btn" id="unlockBtn">Unlock</button></div>
+    <p id="gateMsg" class="mc-note"></p>
+  </section>
+
+  <section id="center" hidden>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="margin:0">Monitoring Control Center</h1>
+        <p class="mc-muted" style="margin:6px 0 0">Live state of the automatic collection engine. Refreshes every 60 seconds.</p>
+      </div>
+      <div class="mc-filters">
+        <select id="fBookmaker"><option value="">All bookmakers</option></select>
+        <select id="fGame"><option value="">All games</option></select>
+        <button class="mc-btn ghost" id="refreshBtn">Refresh</button>
+        <button class="mc-btn ghost" id="lockBtn">Lock</button>
+      </div>
+    </div>
+
+    <div class="mc-grid" id="tiles"></div>
+
+    <div class="mc-card">
+      <h2>Integrations</h2>
+      <div style="overflow-x:auto"><table class="mc" id="intTable">
+        <thead><tr><th>Bookmaker</th><th>Game</th><th>Status</th><th>Verification</th><th>Last sync</th><th>Credentials</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="mc-note">Statuses are reported by the engine, never assumed. "Awaiting Authorization" means no authorized data source has been connected yet; nothing is simulated for real bookmakers.</p>
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;color:var(--text-muted);font-size:.85rem">Connect an authorized data source (admin)</summary>
+        <div class="mc-filters" style="align-items:flex-end">
+          <select id="credIntg" style="min-width:220px"></select>
+          <select id="credType">
+            <option value="feed_url">Licensed feed URL</option>
+            <option value="api_key">API key (with an authorized endpoint)</option>
+            <option value="oauth_token">OAuth token</option>
+          </select>
+          <input id="credValue" class="mc-input" type="password" placeholder="Paste key or feed URL" style="min-width:240px" autocomplete="off">
+          <button class="mc-btn" id="saveCredBtn">Save encrypted</button>
+        </div>
+        <p class="mc-note">Credentials are encrypted with AES-256-GCM and stored server-side. Never enter a bookmaker account password here: only authorized API keys, licensed feed URLs or OAuth tokens obtained directly from the provider.</p>
+        <p class="mc-note" id="credMsg"></p>
+      </details>
+    </div>
+
+    <div class="mc-card">
+      <h2>Latest rounds</h2>
+      <div style="overflow-x:auto"><table class="mc" id="roundTable">
+        <thead><tr><th>Multiplier</th><th>Bookmaker</th><th>Game</th><th>Round end (UTC)</th><th>Verification</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+
+    <div class="mc-card">
+      <h2>Worker status</h2>
+      <div style="overflow-x:auto"><table class="mc" id="workerTable">
+        <thead><tr><th>Worker</th><th>Status</th><th>Last run</th><th>Last success</th><th>Runs</th><th>Recovery</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+
+    <div class="mc-card">
+      <h2>Collection errors (recent)</h2>
+      <div style="overflow-x:auto"><table class="mc" id="errTable">
+        <thead><tr><th>When</th><th>Type</th><th>Bookmaker</th><th>Message</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer"><div class="container footer-wrap">
+  <p>Crash AI provides statistical analysis only. No outcome is guaranteed. 18+ | Bet responsibly.</p>
+</div></footer>
+
+<script src="/assets/js/site.js"></script>
+<script>
+(function () {
+  var key = null;
+  try { key = localStorage.getItem('crashai_admin_key'); } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  function fmtTime(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  }
+  function pill(status) {
+    return '<span class="status-pill st-' + String(status).replace(/[^a-z_]/g, '') + '">' + String(status).replace(/_/g, ' ') + '</span>';
+  }
+  function fillSelect(sel, rows, slugKey, nameKey) {
+    var keep = sel.value;
+    sel.innerHTML = '<option value="">' + (sel.id === 'fBookmaker' ? 'All bookmakers' : 'All games') + '</option>';
+    rows.forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = r[slugKey]; o.textContent = r[nameKey];
+      sel.appendChild(o);
+    });
+    sel.value = keep;
+  }
+
+  function render(d) {
+    var t = d.totals;
+    var tiles = [
+      [t.rounds, 'Total rounds'],
+      [t.rounds_today, 'Rounds today'],
+      [t.latest_multiplier ? t.latest_multiplier + 'x' : '-', 'Latest multiplier'],
+      [t.integrations_active, 'Active integrations'],
+      [t.integrations_disconnected, 'Disconnected'],
+      [t.integrations_awaiting, 'Awaiting auth'],
+      [t.integrations_demo, 'Demo data feeds'],
+      [t.workers_ok + '/' + t.workers_total, 'Workers OK']
+    ];
+    $('tiles').innerHTML = tiles.map(function (x) {
+      return '<div class="mc-tile"><div class="mc-num">' + x[0] + '</div><div class="mc-label">' + x[1] + '</div></div>';
+    }).join('');
+
+    var rows = d.integrations.map(function (i) {
+      return '<tr><td>' + i.bookmaker + '</td><td>' + i.game + '</td><td>' + pill(i.status) + '</td><td>' + i.verification + '</td><td>' + fmtTime(i.last_sync_at) + '</td><td>' + i.credentials + '</td></tr>';
+    }).join('');
+    $('intTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="6" class="mc-muted">No integrations</td></tr>';
+
+    $('roundTable').querySelector('tbody').innerHTML = d.recent_rounds.map(function (r) {
+      var cls = r.verification === 'demo' ? 'st-demo_data' : 'st-connected';
+      return '<tr><td><strong>' + Number(r.multiplier).toFixed(2) + 'x</strong></td><td>' + r.bookmaker + '</td><td>' + r.game + '</td><td>' + fmtTime(r.round_end_at) + '</td><td><span class="status-pill ' + cls + '">' + r.verification + '</span></td></tr>';
+    }).join('') || '<tr><td colspan="5" class="mc-muted">No rounds collected yet</td></tr>';
+
+    $('workerTable').querySelector('tbody').innerHTML = d.workers.map(function (w) {
+      return '<tr><td>' + w.worker_key + '</td><td>' + pill(w.last_status) + '</td><td>' + fmtTime(w.last_run_at) + '</td><td>' + fmtTime(w.last_success_at) + '</td><td>' + w.runs_count + '</td><td>' + (w.recovery_of ? '<span class="mc-muted">yes</span>' : '-') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="mc-muted">No worker runs yet</td></tr>';
+
+    $('errTable').querySelector('tbody').innerHTML = d.errors.map(function (e) {
+      return '<tr><td>' + fmtTime(e.occurred_at) + '</td><td>' + e.error_type + '</td><td>' + (e.bookmaker || '-') + '</td><td class="mc-muted">' + (e.message || '').slice(0, 120) + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="mc-muted">No errors logged</td></tr>';
+
+    fillSelect($('fBookmaker'), d.bookmakers, 'slug', 'name');
+    fillSelect($('fGame'), d.games, 'slug', 'name');
+    var sel2 = $('credIntg');
+    var keep2 = sel2.value;
+    sel2.innerHTML = d.integrations.filter(function (i) { return i.status !== 'demo_data'; }).map(function (i) {
+      return '<option value="' + i.id + '">' + i.bookmaker + ' / ' + i.game + '</option>';
+    }).join('');
+    if (keep2) sel2.value = keep2;
+  }
+
+  function load() {
+    var q = [];
+    if ($('fBookmaker').value) q.push('bookmaker=' + encodeURIComponent($('fBookmaker').value));
+    if ($('fGame').value) q.push('game=' + encodeURIComponent($('fGame').value));
+    fetch('/api/monitoring' + (q.length ? '?' + q.join('&') : ''), { headers: { 'x-admin-key': key } })
+      .then(function (r) { if (r.status === 401) throw new Error('unauthorized'); return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || 'error'); render(d); })
+      .catch(function (e) {
+        if (String(e.message).indexOf('unauthorized') > -1) { localStorage.removeItem('crashai_admin_key'); showGate('Key rejected. Enter the current admin key.'); }
+      });
+  }
+
+  function showCenter() { $('gate').hidden = true; $('center').hidden = false; load(); }
+  function showGate(msg) { $('center').hidden = true; $('gate').hidden = false; $('gateMsg').textContent = msg || ''; }
+
+  $('unlockBtn').addEventListener('click', function () {
+    var v = $('keyInput').value.trim();
+    if (!v) { showGate('Enter the admin key.'); return; }
+    fetch('/api/monitoring', { headers: { 'x-admin-key': v } })
+      .then(function (r) { if (!r.ok) throw new Error('unauthorized'); return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error('unauthorized');
+        key = v; try { localStorage.setItem('crashai_admin_key', v); } catch (e) {}
+        showCenter();
+      })
+      .catch(function () { showGate('Key rejected. Check the value and try again.'); });
+  });
+  $('keyInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unlockBtn').click(); });
+
+  $('refreshBtn').addEventListener('click', load);
+  $('lockBtn').addEventListener('click', function () { try { localStorage.removeItem('crashai_admin_key'); } catch (e) {} showGate('Locked.'); });
+  $('fBookmaker').addEventListener('change', load);
+  $('fGame').addEventListener('change', load);
+
+  $('saveCredBtn').addEventListener('click', function () {
+    var integration_id = Number($('credIntg').value), credential_type = $('credType').value, value = $('credValue').value.trim();
+    if (!integration_id || !value) { $('credMsg').textContent = 'Choose an integration and paste the credential value.'; return; }
+    $('credMsg').textContent = 'Saving encrypted...';
+    fetch('/api/monitoring', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify({ action: 'save_credential', integration_id: integration_id, credential_type: credential_type, value: value })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      $('credMsg').textContent = d.ok ? ('Saved encrypted (' + d.hint + '). The collector will use it on its next run.') : ('Failed: ' + d.error);
+      if (d.ok) { $('credValue').value = ''; load(); }
+    }).catch(function () { $('credMsg').textContent = 'Failed to save.'; });
+  });
+
+  setInterval(function () { if (!$('center').hidden) load(); }, 60000);
+
+  if (key) {
+    fetch('/api/monitoring', { headers: { 'x-admin-key': key } })
+      .then(function (r) { if (!r.ok) throw new Error('unauthorized'); showCenter(); })
+      .catch(function () { showGate(); });
+  } else showGate();
+})();
+</script>
+</body>
+</html>

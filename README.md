@@ -34,3 +34,11 @@ User authentication · multiple bookmakers · multiple game providers · authori
 ## Deployment
 
 Static site, deployed on Vercel (clean URLs enabled in `vercel.json`).
+
+## Monitoring engine (Set 2)
+
+- `db/schema.sql`, `db/analytics.sql`, `db/seed.sql` - Postgres schema, analytics refresh and seed data (Neon via Vercel).
+- `collector/` - background collection worker: authorized-feed adapters (SportyBet, 1xBet, Bet9ja) plus a clearly labelled **demo test feed**, validation, UTC timestamp normalization, duplicate detection, retry/reconnect via scheduled runs, restart recovery, connection history and error logging.
+- `.github/workflows/monitor.yml` - runs the worker every 5 minutes, independent of user sessions, with self-healing state.
+- `api/monitoring.js` + `monitoring.html` - admin Monitoring Control Center (admin-key gated; credentials encrypted AES-256-GCM, audit-logged).
+- Honest statuses: Connected / Syncing / Disconnected / Awaiting Authorization / Not Connected / Demo Data. Real bookmakers show Awaiting Authorization until an authorized data source is saved; nothing is simulated for them.
