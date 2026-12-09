@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       selftest:
-        description: 'Run the engine self-test (dedupe, validation, recovery, error logging)'
+        description: 'Run the engine self-tests (dedupe, validation, recovery, error logging, GameData365)'
         required: false
         default: 'false'
 
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,9 +28,16 @@ jobs:
           node-version: '20'
       - name: Install dependencies
         run: npm install --omit=dev --no-audit --no-fund
-      - name: Self-test (optional)
+      - name: Apply database migrations (idempotent)
+        run: node scripts/apply-migrations.js
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+      - name: Self-tests (optional)
         if: ${{ github.event.inputs.selftest == 'true' }}
-        run: node scripts/selftest.js
+        run: |
+          node scripts/selftest.js
+          node scripts/selftest-gd365.js
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
@@ -39,3 +46,4 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+          GAMEDATA365_API_KEY: ${{ secrets.GAMEDATA365_API_KEY }}

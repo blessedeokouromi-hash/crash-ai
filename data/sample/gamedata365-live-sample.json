@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "games_count": 1,
+  "server_time": "2026-12-09T14:37:11Z",
+  "games": [
+    {
+      "game_id": "aviator",
+      "game_name": "1win Aviator",
+      "provider": "spribe",
+      "stale": false,
+      "age_seconds": 4.7,
+      "latest": {
+        "round_id": "6516684",
+        "multiplier": 12.0,
+        "timestamp": "2026-12-09T14:37:07Z"
+      }
+    }
+  ]
+}

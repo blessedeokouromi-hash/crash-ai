@@ -22,6 +22,8 @@
   .st-not_connected{background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.3)}
   .st-demo_data{background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.4)}
   .st-running{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.4)}
+  .st-verified{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+  .st-budget_cutoff,.st-budget_skipped{background:rgba(214,174,85,.15);color:#e5c476;border:1px solid rgba(214,174,85,.4)}
   .st-ok{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.4)}
   .st-error,.st-awaiting_authorization{background:rgba(214,174,85,.15);color:#e5c476;border:1px solid rgba(214,174,85,.4)}
   table.mc{width:100%;border-collapse:collapse;font-size:.86rem}
@@ -71,6 +73,12 @@
     </div>
 
     <div class="mc-grid" id="tiles"></div>
+
+    <div class="mc-card" id="gdCard" hidden>
+      <h2>GameData365 &mdash; 1win Aviator</h2>
+      <div style="overflow-x:auto"><table class="mc" id="gdTable"><tbody></tbody></table></div>
+      <p class="mc-note" id="gdNote"></p>
+    </div>
 
     <div class="mc-card">
       <h2>Integrations</h2>
@@ -166,6 +174,25 @@
     $('tiles').innerHTML = tiles.map(function (x) {
       return '<div class="mc-tile"><div class="mc-num">' + x[0] + '</div><div class="mc-label">' + x[1] + '</div></div>';
     }).join('');
+
+    if (d.gamedata365) {
+      var g = d.gamedata365;
+      $('gdCard').hidden = false;
+      var gdRows = [
+        ['Connection status', pill(g.status)],
+        ['Last successful collection', fmtTime(g.last_success_at)],
+        ['Last received round', g.latest_round ? ('#' + g.latest_round.round_identifier + ' &mdash; ' + Number(g.latest_round.multiplier).toFixed(2) + 'x at ' + fmtTime(g.latest_round.round_end_at)) : '-'],
+        ['Latest multiplier', g.latest_round ? (Number(g.latest_round.multiplier).toFixed(2) + 'x' + (g.latest_round.stale ? ' (stale)' : '')) : '-'],
+        ['Data freshness', g.data_freshness_seconds != null ? (Math.round(g.data_freshness_seconds / 60) + ' min since collection') : '-'],
+        ['Monthly API usage', g.usage.requests + ' of ' + g.usage.cap + ' requests (' + g.usage.remaining + ' remaining this month)'],
+        ['Collection errors (24h)', String(g.errors_24h)],
+        ['Next scheduled collection', g.next_scheduled_at ? fmtTime(g.next_scheduled_at) : 'pending first successful collection']
+      ];
+      $('gdTable').querySelector('tbody').innerHTML = gdRows.map(function (r) {
+        return '<tr><td style="color:var(--text-muted);width:240px">' + r[0] + '</td><td>' + r[1] + '</td></tr>';
+      }).join('');
+      $('gdNote').textContent = 'Source: GameData365 \u2014 1win Aviator. Collection is periodic (every ' + g.poll_interval_minutes + ' minutes), not real-time. ' + (g.public_exposure === 'enabled' ? 'Public exposure enabled.' : 'Public exposure is locked pending written permission from GameData365: rounds stay in private storage only.');
+    }
 
     var rows = d.integrations.map(function (i) {
       return '<tr><td>' + i.bookmaker + '</td><td>' + i.game + '</td><td>' + pill(i.status) + '</td><td>' + i.verification + '</td><td>' + fmtTime(i.last_sync_at) + '</td><td>' + i.credentials + '</td></tr>';

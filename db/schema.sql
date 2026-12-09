@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS integrations (
   bookmaker_id INT NOT NULL REFERENCES bookmakers(id) ON DELETE CASCADE,
   game_id INT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
   adapter TEXT NOT NULL DEFAULT 'none',
+  poll_interval_minutes INT NOT NULL DEFAULT 5,
   status TEXT NOT NULL DEFAULT 'not_connected'
     CHECK (status IN ('connected','syncing','disconnected','awaiting_authorization','not_connected','demo_data')),
   verification TEXT NOT NULL DEFAULT 'unverified',   -- verified | unverified | demo
@@ -110,6 +111,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
   target TEXT NOT NULL,
   detail JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS provider_api_usage (
+  provider TEXT NOT NULL,
+  period_month DATE NOT NULL,
+  requests INT NOT NULL DEFAULT 0,
+  last_request_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, period_month)
 );
 
 CREATE TABLE IF NOT EXISTS round_stats_daily (

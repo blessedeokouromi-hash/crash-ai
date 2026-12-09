@@ -46,7 +46,7 @@ async function handleGet(req, res) {
   if (bookmaker) { params.push(bookmaker); roundFilter += ` AND b.slug = $${params.length}`; }
   if (game) { params.push(game); roundFilter += ` AND g.slug = $${params.length}`; }
 
-  const [totals, today, latest, integrations, workers, errors, rounds, books, gamesList] = await Promise.all([
+  const [totals, today, latest, integrations, workers, errors, rounds, books, gamesList, gdIntg] = await Promise.all([
     pool.query(`SELECT count(*)::int AS n FROM game_rounds r JOIN bookmakers b ON b.id=r.bookmaker_id JOIN games g ON g.id=r.game_id WHERE 1=1 ${roundFilter}`, params),
     pool.query(`SELECT count(*)::int AS n FROM game_rounds r JOIN bookmakers b ON b.id=r.bookmaker_id JOIN games g ON g.id=r.game_id
                 WHERE round_end_at >= date_trunc('day', now()) ${roundFilter}`, params),
@@ -67,7 +67,11 @@ async function handleGet(req, res) {
                 FROM game_rounds r JOIN bookmakers b ON b.id=r.bookmaker_id JOIN games g ON g.id=r.game_id
                 WHERE 1=1 ${roundFilter} ORDER BY r.round_end_at DESC LIMIT 20`, params),
     pool.query(`SELECT slug, name FROM bookmakers ORDER BY name`),
-    pool.query(`SELECT slug, name FROM games ORDER BY name`)
+    pool.query(`SELECT slug, name FROM games ORDER BY name`),
+    pool.query(`SELECT i.id, i.status, i.verification, i.last_sync_at, i.last_success_at, i.poll_interval_minutes,
+                       b.name AS bookmaker_name, g.name AS game_name
+                FROM integrations i JOIN bookmakers b ON b.id=i.bookmaker_id JOIN games g ON g.id=i.game_id
+                WHERE i.adapter='gamedata365' LIMIT 1`)
   ]);
 
   const activeCount = integrations.rows.filter(r => r.status === 'connected' || r.status === 'syncing').length;
@@ -75,6 +79,59 @@ async function handleGet(req, res) {
   const demoCount = integrations.rows.filter(r => r.status === 'demo_data').length;
   const awaitingCount = integrations.rows.filter(r => r.status === 'awaiting_authorization').length;
   const notConnCount = integrations.rows.filter(r => r.status === 'not_connected').length;
+
+  // GameData365 panel: connection state, freshness, budget and exposure,
+  // reported from the database only. Nothing here is assumed.
+  let gamedata365 = null;
+  const gd = gdIntg.rows[0];
+  if (gd) {
+    const interval = gd.poll_interval_minutes || 5;
+    const [latestRound, usage, errs24] = await Promise.all([
+      pool.query(`SELECT round_identifier, multiplier, round_end_at, collected_at, source_payload
+                  FROM game_rounds
+                  WHERE bookmaker_id=(SELECT id FROM bookmakers WHERE slug='1win')
+                    AND game_id=(SELECT id FROM games WHERE slug='aviator')
+                    AND source='gamedata365'
+                  ORDER BY round_end_at DESC LIMIT 1`),
+      pool.query(`SELECT requests, last_request_at FROM provider_api_usage
+                  WHERE provider='gamedata365' AND period_month = date_trunc('month', now())::date`),
+      pool.query(`SELECT count(*)::int AS n FROM collection_errors
+                  WHERE adapter='gamedata365' AND occurred_at > now() - interval '24 hours'`)
+    ]);
+    const capConfig = parseInt(process.env.GAMEDATA365_MONTHLY_CAP || '240', 10);
+    const cap = Number.isFinite(capConfig) && capConfig >= 1 ? Math.min(capConfig, 270) : 240;
+    const used = usage.rows[0] ? usage.rows[0].requests : 0;
+    const lr = latestRound.rows[0] || null;
+    gamedata365 = {
+      bookmaker: gd.bookmaker_name,
+      game: gd.game_name,
+      source_label: 'GameData365 \u2014 1win Aviator',
+      status: gd.status,
+      verification: gd.verification,
+      last_sync_at: gd.last_sync_at,
+      last_success_at: gd.last_success_at,
+      poll_interval_minutes: interval,
+      collection_mode: 'periodic (every ' + interval + ' minutes, not real-time)',
+      next_scheduled_at: gd.last_success_at
+        ? new Date(new Date(gd.last_success_at).getTime() + interval * 60000).toISOString()
+        : null,
+      latest_round: lr ? {
+        round_identifier: lr.round_identifier,
+        multiplier: Number(lr.multiplier),
+        round_end_at: lr.round_end_at,
+        collected_at: lr.collected_at,
+        stale: !!(lr.source_payload && lr.source_payload.stale)
+      } : null,
+      data_freshness_seconds: lr
+        ? Math.max(0, Math.floor((Date.now() - new Date(lr.collected_at).getTime()) / 1000))
+        : null,
+      usage: { month: new Date().toISOString().slice(0, 7), requests: used, cap, remaining: Math.max(0, cap - used) },
+      errors_24h: errs24.rows[0].n,
+      public_exposure: process.env.GAMEDATA365_DATA_PUBLIC === 'true'
+        ? 'enabled'
+        : 'locked_pending_provider_permission'
+    };
+  }
 
   res.status(200).json({
     ok: true,
@@ -98,7 +155,8 @@ async function handleGet(req, res) {
     errors: errors.rows,
     recent_rounds: rounds.rows,
     bookmakers: books.rows,
-    games: gamesList.rows
+    games: gamesList.rows,
+    gamedata365
   });
 }
 
