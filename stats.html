@@ -32,6 +32,11 @@
   .notes{font-size:.82rem;color:var(--text-muted);line-height:1.6;margin:8px 0 0;padding-left:18px}
   .notes li{margin-bottom:6px}
   .refresh-note{font-size:.78rem;color:var(--text-muted);margin-top:10px}
+  .lr-strip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .lr{display:inline-block;padding:3px 8px;border-radius:8px;font-size:13px;font-weight:600}
+  .lr.low{background:rgba(239,68,68,.18);color:#f87171}
+  .lr.mid{background:rgba(16,185,129,.16);color:#34d399}
+  .lr.hi{background:rgba(214,174,85,.2);color:#D6AE55}
 </style>
 </head>
 <body>
@@ -51,6 +56,7 @@
   <section id="dashboard" style="display:none">
     <h1 style="margin-bottom:4px">Private Stats</h1>
     <p class="mc-muted" id="subjectLine"></p>
+    <section id="lastRounds" hidden></section>
 
     <div class="ps-grid" id="tiles"></div>
 
@@ -115,6 +121,15 @@
         " (this source updates about every " + d.freshness.poll_interval_minutes + " minutes, so the newest rounds here can lag the live game by that much)";
     }
     $("subjectLine").textContent = d.subject + " - generated " + fmtTime(d.generated_at) + fresh;
+    var lr = $("lastRounds");
+    if (d.last_rounds && d.last_rounds.length) {
+      lr.hidden = false;
+      lr.innerHTML = "<h2>Last rounds, newest first</h2><div class=\"lr-strip\">" +
+        d.last_rounds.map(function (r) {
+          var cls = r.m >= 10 ? "lr hi" : (r.m >= 2 ? "lr mid" : "lr low");
+          return "<span class=\"" + cls + "\" title=\"" + fmtTime(r.at) + "\">" + r.m.toFixed(2) + "x</span>";
+        }).join("") + "</div><p class=\"mc-muted\">Collected rounds only, newest first. This is the record of what happened, not a forecast.</p>";
+    } else { lr.hidden = true; }
 
     var s = d.sample;
     var tiles = [
