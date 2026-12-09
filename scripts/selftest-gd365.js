@@ -135,6 +135,19 @@ function responseStub(status, json) {
   const usage = await q(`SELECT requests FROM provider_api_usage WHERE provider='gamedata365' AND period_month=date_trunc('month', now())::date`);
   const real = await q(`SELECT count(*)::int AS n FROM game_rounds WHERE source='gamedata365'`);
   if (usage.rows.length && usage.rows[0].requests > 0) {
+    const last = await q(`SELECT round_identifier, multiplier, round_end_at, collected_at, verification, source_payload
+                          FROM game_rounds WHERE source='gamedata365' ORDER BY round_end_at DESC LIMIT 1`);
+    if (last.rows[0]) {
+      const p = last.rows[0].source_payload || {};
+      console.log('LIVE last GameData365 round: id=' + last.rows[0].round_identifier +
+                  ' multiplier=' + last.rows[0].multiplier +
+                  ' round_end_at=' + new Date(last.rows[0].round_end_at).toISOString() +
+                  ' collected_at=' + new Date(last.rows[0].collected_at).toISOString() +
+                  ' verification=' + last.rows[0].verification +
+                  ' source=' + (p.data_source || '?') +
+                  ' game_provider=' + (p.game_provider || '?') +
+                  ' stale=' + p.stale);
+    }
     ok('real collection recorded: rounds exist for requests consumed', real.rows[0].n > 0,
        `requests=${usage.rows[0].requests} rounds=${real.rows[0].n}`);
     ok('usage counter stays far below the provider 300 cap', usage.rows[0].requests <= 240,

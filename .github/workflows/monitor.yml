@@ -41,6 +41,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+          GAMEDATA365_API_KEY: ${{ secrets.GAMEDATA365_API_KEY }}
       - name: Collect rounds
         run: node collector/collector.js
         env:
