@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
     if (game) { params.push(game); filters.push(` AND g.slug = $${params.length}`); }
     const where = base + filters.join('');
 
-    const [agg, recent, ident] = await Promise.all([
+    const [agg, recent, ident, integ] = await Promise.all([
       pool.query(`
         SELECT count(*)::int AS total,
           count(*) FILTER (WHERE multiplier >= $1)::int AS ge15,
@@ -65,7 +65,13 @@ module.exports = async (req, res) => {
         ORDER BY r.round_end_at DESC LIMIT $${params.length + 1}`, [...params, RECENT_LIMIT]),
       pool.query(`
         SELECT b.name AS bookmaker, g.name AS game
-        ${where} LIMIT 1`, params)
+        ${where} LIMIT 1`, params),
+      pool.query(`
+        SELECT i.last_success_at, i.poll_interval_minutes
+        FROM integrations i
+        JOIN bookmakers b ON b.id = i.bookmaker_id
+        JOIN games g ON g.id = i.game_id
+        WHERE i.adapter = 'gamedata365' LIMIT 1`)
     ]);
 
     const a = agg.rows[0] || {};
@@ -111,6 +117,10 @@ module.exports = async (req, res) => {
     res.json({
       ok: true,
       generated_at: new Date().toISOString(),
+      freshness: (integ.rows[0] && integ.rows[0].last_success_at) ? {
+        last_success_at: integ.rows[0].last_success_at,
+        poll_interval_minutes: integ.rows[0].poll_interval_minutes || 180
+      } : null,
       subject: ident.rows[0] ? `${ident.rows[0].bookmaker} — ${ident.rows[0].game}` : 'all collected rounds',
       sample: {
         total_rounds: total,

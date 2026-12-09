@@ -109,7 +109,12 @@
   function showDashboard() { $("gate").style.display = "none"; $("dashboard").style.display = ""; }
 
   function render(d) {
-    $("subjectLine").textContent = d.subject + " - generated " + fmtTime(d.generated_at);
+    var fresh = "";
+    if (d.freshness && d.freshness.last_success_at) {
+      fresh = " · data collected " + fmtTime(d.freshness.last_success_at) +
+        " (this source updates about every " + d.freshness.poll_interval_minutes + " minutes, so the newest rounds here can lag the live game by that much)";
+    }
+    $("subjectLine").textContent = d.subject + " - generated " + fmtTime(d.generated_at) + fresh;
 
     var s = d.sample;
     var tiles = [
