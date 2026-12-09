@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Stats - Crash AI</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/main.css">
+<style>
+  .ps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3);margin-top:var(--space-4)}
+  .ps-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4)}
+  .ps-tile .ps-num{font-size:1.7rem;font-weight:800;color:var(--text);letter-spacing:-.5px}
+  .ps-tile .ps-label{font-size:.75rem;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+  .ps-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);margin-top:var(--space-4)}
+  .ps-card h2{font-size:1rem;margin:0 0 10px;color:var(--text)}
+  table.ps{width:100%;border-collapse:collapse;font-size:.86rem}
+  table.ps th{text-align:left;color:var(--text-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--border)}
+  table.ps td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text)}
+  .mc-input{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-size:.9rem}
+  .mc-btn{background:var(--accent);color:#06281c;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:.9rem}
+  .mc-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .mc-muted{color:var(--text-muted)}
+  .gate{max-width:420px;margin:12vh auto;text-align:center;padding:var(--space-6)}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:6px 0}
+  .bar-label{width:70px;font-size:.8rem;color:var(--text-muted);flex-shrink:0}
+  .bar-track{flex:1;height:14px;background:var(--surface-2);border-radius:7px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:7px}
+  .bar-val{width:90px;font-size:.8rem;text-align:right;color:var(--text)}
+  .warn{background:rgba(214,174,85,.12);border:1px solid rgba(214,174,85,.4);color:#e5c476;border-radius:10px;padding:10px 14px;font-size:.85rem;margin-top:var(--space-4)}
+  .notes{font-size:.82rem;color:var(--text-muted);line-height:1.6;margin:8px 0 0;padding-left:18px}
+  .notes li{margin-bottom:6px}
+  .refresh-note{font-size:.78rem;color:var(--text-muted);margin-top:10px}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="container nav-wrap">
+  <a class="brand" href="/"><img src="/assets/img/logo-mark.svg" alt="Crash AI logo" width="28" height="28"><span>Crash&nbsp;AI</span></a>
+</div></header>
+
+<main class="container" style="padding-top:var(--space-6);padding-bottom:var(--space-8)">
+  <section id="gate" class="card gate">
+    <h1 style="margin-bottom:8px">Private Stats</h1>
+    <p class="mc-muted" style="margin-bottom:16px">Your private round-statistics page. Enter the admin key.</p>
+    <input id="keyInput" class="mc-input" type="password" placeholder="Admin key" style="width:100%;max-width:320px" autocomplete="off">
+    <div style="margin-top:14px"><button class="mc-btn" id="unlockBtn">Unlock</button></div>
+    <p id="gateMsg" class="mc-note"></p>
+  </section>
+
+  <section id="dashboard" style="display:none">
+    <h1 style="margin-bottom:4px">Private Stats</h1>
+    <p class="mc-muted" id="subjectLine"></p>
+
+    <div class="ps-grid" id="tiles"></div>
+
+    <div class="ps-card">
+      <h2>How often each level has been reached</h2>
+      <p class="mc-muted" style="font-size:.82rem;margin:0 0 10px">Share of collected rounds that reached the level. Sample size and period are shown at the top of this page.</p>
+      <table class="ps" id="ratesTable"><thead><tr><th>Level</th><th>Hit</th><th>Share</th><th>Per 100 rounds</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <div class="ps-card">
+      <h2>Multiplier distribution</h2>
+      <div id="buckets"></div>
+    </div>
+
+    <div class="ps-card">
+      <h2>Dry streaks</h2>
+      <p class="mc-muted" style="font-size:.82rem;margin:0 0 10px">Consecutive collected rounds that stayed below the level. Longest is within the collected window.</p>
+      <table class="ps" id="streakTable"><thead><tr><th>Level</th><th>Current streak below it</th><th>Longest in window</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <div class="ps-card">
+      <h2>Last 20 collected rounds</h2>
+      <table class="ps" id="recentTable"><thead><tr><th>Multiplier</th><th>Ended (UTC)</th><th>Source</th></tr></thead><tbody></tbody></table>
+      <p class="refresh-note">Refresh any time: this page re-reads your own database and never spends GameData365 quota.</p>
+    </div>
+
+    <div class="warn" id="sampleWarn" style="display:none"></div>
+
+    <div class="ps-card">
+      <h2>How to read this</h2>
+      <ul class="notes" id="notesList"></ul>
+    </div>
+
+    <div style="margin-top:var(--space-4);text-align:right"><button class="mc-btn ghost" id="lockBtn">Lock</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var key = null;
+  try { key = localStorage.getItem("crashai_admin_key"); } catch (e) {}
+
+  function $(id) { return document.getElementById(id); }
+
+  function fmtPct(v) { return (v === null || v === undefined) ? "-" : v.toFixed(2) + "%"; }
+  function fmtTime(t) {
+    if (!t) return "-";
+    return new Date(t).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function showGate(msg) { $("gate").style.display = ""; $("dashboard").style.display = "none"; if (msg) $("gateMsg").textContent = msg; }
+  function showDashboard() { $("gate").style.display = "none"; $("dashboard").style.display = ""; }
+
+  function render(d) {
+    $("subjectLine").textContent = d.subject + " - generated " + fmtTime(d.generated_at);
+
+    var s = d.sample;
+    var tiles = [
+      { num: s.total_rounds, label: "Rounds collected" },
+      { num: s.last_round_at ? fmtTime(s.last_round_at).slice(0, 16) : "-", label: "Latest round" },
+      { num: s.days_covered + " days", label: "Period covered" },
+      { num: s.max_multiplier ? Number(s.max_multiplier).toFixed(2) + "x" : "-", label: "Highest seen" }
+    ];
+    $("tiles").innerHTML = tiles.map(function (t) {
+      return '<div class="ps-tile"><div class="ps-num">' + esc(t.num) + '</div><div class="ps-label">' + esc(t.label) + '</div></div>';
+    }).join("");
+
+    $("ratesTable").tBodies[0].innerHTML = d.hit_rates.map(function (r) {
+      return "<tr><td>&ge; " + r.threshold + "x</td><td>" + r.hits + " of " + s.total_rounds + "</td><td>" + fmtPct(r.pct) + "</td><td>" + (r.per100 === null ? "-" : r.per100) + "</td></tr>";
+    }).join("");
+
+    var maxPct = Math.max.apply(null, d.buckets.map(function (b) { return b.pct || 0; })) || 1;
+    $("buckets").innerHTML = d.buckets.map(function (b) {
+      var w = Math.round(((b.pct || 0) / maxPct) * 100);
+      return '<div class="bar-row"><span class="bar-label">' + esc(b.label) + '</span><span class="bar-track"><span class="bar-fill" style="width:' + w + '%"></span></span><span class="bar-val">' + b.hits + " - " + fmtPct(b.pct) + '</span></div>';
+    }).join("");
+
+    var st = d.dry_streaks;
+    function streakCell(x) { return x.capped ? (x.current + "+ (window limit)") : (x.current + ""); }
+    $("streakTable").tBodies[0].innerHTML =
+      "<tr><td>2x</td><td>" + streakCell(st.below_2x) + "</td><td>" + st.below_2x.longest_in_window + "</td></tr>" +
+      "<tr><td>10x</td><td>" + streakCell(st.below_10x) + "</td><td>" + st.below_10x.longest_in_window + "</td></tr>";
+
+    $("recentTable").tBodies[0].innerHTML = d.recent_rounds.map(function (r) {
+      return "<tr><td>" + Number(r.multiplier).toFixed(2) + "x</td><td>" + fmtTime(r.at) + "</td><td>" + esc(r.bookmaker + " - " + r.game) + "</td></tr>";
+    }).join("");
+
+    $("notesList").innerHTML = d.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
+
+    var warn = $("sampleWarn");
+    if (s.small_sample) {
+      warn.style.display = "";
+      warn.textContent = "Small sample: " + s.total_rounds + " rounds collected so far. Percentages are indicative only and will stabilise as collection grows past a few hundred rounds. Collection adds rounds automatically on every scheduled run.";
+    } else { warn.style.display = "none"; }
+  }
+
+  function load() {
+    return fetch("/api/stats", { headers: { "x-admin-key": key } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || "error");
+        showDashboard();
+        render(d);
+      })
+      .catch(function (e) {
+        if (String(e.message).indexOf("unauthorized") > -1) { try { localStorage.removeItem("crashai_admin_key"); } catch (err) {} showGate("Key rejected. Enter the current admin key."); }
+        else { showGate("Could not load stats: " + e.message); }
+      });
+  }
+
+  $("unlockBtn").addEventListener("click", function () {
+    var v = $("keyInput").value.trim();
+    if (!v) { showGate("Enter the admin key."); return; }
+    fetch("/api/stats", { headers: { "x-admin-key": v } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { showGate(d.error || "Key rejected."); return; }
+        key = v; try { localStorage.setItem("crashai_admin_key", v); } catch (e) {}
+        render(d); showDashboard();
+      })
+      .catch(function (e) { showGate("Could not load stats: " + e.message); });
+  });
+  $("keyInput").addEventListener("keydown", function (e) { if (e.key === "Enter") $("unlockBtn").click(); });
+  $("lockBtn").addEventListener("click", function () { try { localStorage.removeItem("crashai_admin_key"); } catch (e) {} key = null; showGate("Locked."); });
+
+  if (key) load();
+})();
+</script>
+</body>
+</html>
