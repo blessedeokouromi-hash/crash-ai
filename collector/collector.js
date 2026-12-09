@@ -41,6 +41,9 @@ async function main() {
     const workerKey = `collector:${itg.bookmaker_slug}:${itg.game_slug}`;
     const runStartedAt = new Date();
 
+    // restart recovery: a previous run that never finished marks this run as its recovery
+    const prev = await q(`SELECT last_status, last_run_at, runs_count FROM worker_state WHERE worker_key = $1`, [workerKey]);
+    const prevRow = prev.rows[0];
     // per-integration cadence: the scheduler ticks every 5 minutes, but an
     // integration with a longer poll_interval_minutes runs only when due.
     // After a failed attempt the retry gap is at least 30 minutes so a down
@@ -62,9 +65,6 @@ async function main() {
       }
     }
 
-    // restart recovery: a previous run that never finished marks this run as its recovery
-    const prev = await q(`SELECT last_status, last_run_at, runs_count FROM worker_state WHERE worker_key = $1`, [workerKey]);
-    const prevRow = prev.rows[0];
     const recovering = prevRow && prevRow.last_status === 'running' &&
       prevRow.last_run_at && (Date.now() - new Date(prevRow.last_run_at).getTime() > 60 * 1000);
     await q(`
