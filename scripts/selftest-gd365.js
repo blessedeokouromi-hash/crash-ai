@@ -82,6 +82,30 @@ function responseStub(status, json) {
   try { await adapter.collect({}, []); ok('missing key raises AWAITING_AUTHORIZATION', false); }
   catch (e) { ok('missing key raises AWAITING_AUTHORIZATION', e.code === 'AWAITING_AUTHORIZATION', e.code || ''); }
 
+  // 5b. History shape: the documented /v1/crash/history payload parses into
+  //     multiple rounds; gap markers are skipped and counted; backfilled kept.
+  const hist = adapter.parse({
+    status: 'ok', game_id: 'aviator', limit: 50, count: 3,
+    rounds: [
+      { round_id: 'hist-1', multiplier: 3.62, timestamp: '2026-12-09T17:40:00Z' },
+      { round_id: 'hist-2', multiplier: 1.11, timestamp: '2026-12-09T17:39:41Z' },
+      { type: 'gap', from: '2026-12-09T17:39:20Z', to: '2026-12-09T17:39:41Z' },
+      { round_id: 'hist-3', multiplier: 1.04, timestamp: '2026-12-09T17:38:20Z', backfilled: true }
+    ]
+  });
+  ok('history payload parses into 3 rounds (gap skipped)', hist.rounds.length === 3, String(hist.rounds.length));
+  ok('history round values preserved', hist.rounds[0].round_identifier === 'hist-1' && hist.rounds[0].multiplier === 3.62);
+  ok('history gap marker skipped and recorded in notes', hist.meta.notes.indexOf('gap marker') !== -1);
+  ok('history backfilled flag kept in provenance', hist.rounds[2]._payload.backfilled === true);
+  ok('every history round passes validation', hist.rounds.every((rr) => validateRound(rr).ok));
+
+  // 5c. History failure falls back to the live endpoint (stubbed, no network,
+  //     so no provider request is recorded).
+  let calls = 0;
+  const fbFetch = async (url) => { calls++; return calls === 1 ? responseStub(500, {})() : responseStub(200, sample)(); };
+  const fb = await adapter.collect({}, [], fbFetch);
+  ok('history failure falls back to the live endpoint', calls === 2 && fb.rounds.length === 1, 'calls=' + calls);
+
   // 6. Monthly budget: cap configuration and enforcement.
   ok('configured cap is clamped to the 270 ceiling (provider cap 300)', capFromEnv({ GAMEDATA365_MONTHLY_CAP: '9999' }) === ABSOLUTE_MONTHLY_CAP);
   ok('unset cap defaults to the planned 240', capFromEnv({}) === 240);
